@@ -1,0 +1,40 @@
+/* The names of the frame (layout.css) for the colours of Basecoat, and what its components do not cover. */
+:root {
+    /* Red text on the tint of its button needs a contrast of 4.5. */
+    --destructive: light-dark(oklch(0.505 0.213 27.518), oklch(0.704 0.191 22.216));
+    --aa-page: var(--background);
+    --aa-text: var(--foreground);
+    --aa-muted: var(--muted-foreground);
+    --aa-accent: var(--ring);
+    --aa-link: var(--foreground);
+    --aa-danger: var(--destructive);
+}
+.aa-entrance {
+    --aa-page: light-dark(var(--muted), var(--background));
+    --aa-muted: color-mix(in oklab, var(--muted-foreground) 85%, var(--foreground));
+}
+.aa-entrance .aa-content {
+    padding-inline: 1.5rem;
+}
+.aa-content hr {
+    width: 100%;
+    height: 1px;
+    border: 0;
+    background: var(--border);
+}
+.aa-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+.aa-nav [aria-current] {
+    background: var(--muted);
+}
+@media (min-width: 56rem) {
+    .aa-nav {
+        flex-direction: column;
+    }
+    .aa-nav .btn {
+        justify-content: flex-start;
+    }
+}
