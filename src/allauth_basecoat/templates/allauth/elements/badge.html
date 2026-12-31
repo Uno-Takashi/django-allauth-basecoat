@@ -1,0 +1,5 @@
+{% load allauth %}
+<span class="badge" data-variant="{% if 'warning' in attrs.tags or 'secondary' in attrs.tags %}outline{% elif 'success' in attrs.tags %}secondary{% else %}primary{% endif %}"{% if attrs.title %} title="{{ attrs.title }}"{% endif %}>
+    {% slot %}
+    {% endslot %}
+</span>

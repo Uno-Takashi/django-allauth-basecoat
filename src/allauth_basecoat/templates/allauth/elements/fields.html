@@ -1,0 +1,35 @@
+{% load allauth_basecoat %}
+{% with form=attrs.form %}
+    {% if form.non_field_errors %}
+        <div class="alert" data-variant="destructive" role="alert"><section>{{ form.non_field_errors }}</section></div>
+    {% endif %}
+    {% for field in form.hidden_fields %}{{ field.errors }}{{ field }}{% endfor %}
+    {% for field in form.visible_fields %}
+        {% with kind=field|kind %}
+            {% if kind == "choices" %}
+                <fieldset class="aa-choices"{% if field.help_text %} aria-describedby="{{ field.auto_id }}_helptext"{% endif %}>
+                    <legend class="label">{{ field.label }}</legend>
+                    {% for choice in field %}
+                        <div class="aa-choice">
+                            {% include "allauth_basecoat/choice.html" with class="input" %}
+                            <label class="label" for="{{ choice.id_for_label }}">{{ choice.choice_label }}</label>
+                        </div>
+                    {% endfor %}
+                    {% include "allauth_basecoat/notes.html" %}
+                </fieldset>
+            {% elif kind == "checkbox" %}
+                <div class="aa-choice">
+                    {{ field|styled }}
+                    <label class="label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                </div>
+                {% include "allauth_basecoat/notes.html" %}
+            {% else %}
+                <div class="field"{% if field.errors %} data-invalid="true"{% endif %}>
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field|styled }}
+                    {% include "allauth_basecoat/notes.html" %}
+                </div>
+            {% endif %}
+        {% endwith %}
+    {% endfor %}
+{% endwith %}
