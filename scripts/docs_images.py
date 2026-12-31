@@ -17,8 +17,8 @@ def picture(browser: Browser, name: str, width: int, height: int, scheme: str = 
 
     page = browser.new_page(viewport={"width": width, "height": height}, color_scheme=scheme)
     with override_settings(ALLAUTH_BASECOAT={**settings.ALLAUTH_BASECOAT, **options}):
-        [(_, url, html)] = pages.render([name])
-    show(page, url, html)
+        [(_, state)] = pages.render([name])
+    show(page, state)
     data = page.screenshot()
     page.close()
     return data

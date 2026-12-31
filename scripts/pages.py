@@ -4,6 +4,7 @@ import os
 import sys
 from collections.abc import Iterable, Iterator
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).parents[1]
 
@@ -38,8 +39,8 @@ def names() -> list[str]:
     return list(STATES)
 
 
-def render(wanted: Iterable[str]) -> Iterator[tuple[str, str, str]]:
-    """Name, address and HTML. No state sees what another one has changed."""
+def render(wanted: Iterable[str]) -> Iterator[tuple[str, Any]]:
+    """The names of states and their pages. No state sees what another one has changed."""
     from django.core.cache import cache
     from django.db import transaction
     from django.test import Client
@@ -48,6 +49,6 @@ def render(wanted: Iterable[str]) -> Iterator[tuple[str, str, str]]:
     for name in wanted:
         cache.clear()
         with transaction.atomic():
-            url, html = STATES[name](Client())
+            page = STATES[name](Client())
             transaction.set_rollback(True)
-        yield name, url, html
+        yield name, page

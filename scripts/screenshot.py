@@ -3,25 +3,30 @@
 import argparse
 import mimetypes
 from pathlib import Path
+from typing import Any
 
 import pages
 from playwright.sync_api import Page, Route, sync_playwright
 
 
-def show(page: Page, url: str, html: str) -> None:
+def show(page: Page, state: Any) -> None:
     """Opens the HTML of a state. Static files come from the disk."""
     from django.contrib.staticfiles import finders
 
     def answer(route: Route) -> None:
         path = route.request.url.removeprefix("http://example.test")
         if not path.startswith("/static/"):
-            return route.fulfill(body=html, content_type="text/html")
+            return route.fulfill(body=state.html, content_type="text/html")
         file = finders.find(path.removeprefix("/static/"))
         return route.fulfill(path=file, content_type=mimetypes.guess_type(file)[0])
 
     page.unroute_all()
     page.route("**/*", answer)
-    page.goto(f"http://example.test{url}")
+    page.context.clear_cookies()
+    page.goto(f"http://example.test{state.url}")
+    if click := getattr(state, "click", ""):
+        page.click(click, timeout=5000)
+        page.wait_for_timeout(300)
 
 
 def main() -> None:
@@ -43,8 +48,8 @@ def main() -> None:
             color_scheme=options.scheme,
             device_scale_factor=2,
         )
-        for name, url, html in pages.render(wanted):
-            show(page, url, html)
+        for name, state in pages.render(wanted):
+            show(page, state)
             page.screenshot(path=options.folder / f"{name}.png")
             print(options.folder / f"{name}.png")
         browser.close()
