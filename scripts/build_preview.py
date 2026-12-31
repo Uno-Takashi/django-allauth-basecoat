@@ -20,7 +20,8 @@ INDEX = """<!DOCTYPE html>
 </head>
 <body class="preview-index">
 <h1>django-allauth-basecoat</h1>
-<p>The pages of django-allauth in the design of <a href="https://basecoatui.com">Basecoat</a>. Choose one to open it.
+<p>The pages of django-allauth in the design of <a href="https://basecoatui.com">Basecoat</a>.
+Choose one to open it.
 <a href="https://github.com/Uno-Takashi/django-allauth-basecoat">Source and documentation</a></p>
 <ul>{entries}</ul>
 </body>
@@ -66,11 +67,11 @@ def build(folder: Path) -> int:
     shutil.copytree(HERE, folder / "preview")
     states = list(pages.render(pages.names()))
     addresses: dict[str, str] = {}
-    for name, url, _ in states:
-        addresses.setdefault(url, name)
+    for name, page in states:
+        addresses.setdefault(page.url, name)
     first = ""
-    for name, _, html in states:
-        text = static_page(html, addresses)
+    for name, page in states:
+        text = static_page(page.html, addresses)
         first = first or re.search(r'href="\.\./(static/allauth_basecoat/[^"]+)"', text)[1]
         (folder / name).mkdir()
         (folder / name / "index.html").write_text(text, encoding="utf-8")
