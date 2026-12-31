@@ -11,6 +11,9 @@ updates:
     directory: /
     schedule: { interval: monthly }
     cooldown: { default-days: 1 }
+    # uv.lock has one Django for old and one for new Python versions, which Dependabot cannot update. CI tests the newest
+    # release of every supported Django anyway.
+    ignore: [{ dependency-name: django }]
     commit-message: { prefix: build }
   - package-ecosystem: npm
     directory: /frontend
