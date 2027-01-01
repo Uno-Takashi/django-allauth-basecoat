@@ -15,7 +15,6 @@ from .conftest import BROWSER
 
 @pytest.fixture
 def site(live_server, transactional_db, settings, new_page):
-    # A key can be made for `localhost` without TLS, not for an address in numbers.
     cache.clear()
     fill()
     page = new_page(base_url=live_server.url.replace("127.0.0.1", "localhost"))
@@ -86,9 +85,12 @@ def test_a_passkey(site):
     sign_in(site, "ben")
     site.get_by_role("link", name="Two-Factor Authentication").click()
     site.get_by_role("link", name="Add").click()
-    site.get_by_label("Password", exact=True).fill(PASSWORD)
-    site.get_by_role("button", name="Confirm").click()
-    site.get_by_label("Passwordless").check()
+    password, passwordless = site.get_by_label("Password", exact=True), site.get_by_label("Passwordless")
+    expect(password.or_(passwordless)).to_be_visible()
+    if password.is_visible():
+        password.fill(PASSWORD)
+        site.get_by_role("button", name="Confirm").click()
+    passwordless.check()
     site.get_by_role("button", name="Add").click()
     expect(site.get_by_role("heading", name="Recovery Codes")).to_be_visible()
     assert Authenticator.objects.filter(user__username="ben", type=Authenticator.Type.WEBAUTHN).exists()

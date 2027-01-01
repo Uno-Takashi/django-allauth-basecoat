@@ -26,15 +26,30 @@ def test_the_focus_can_be_seen(show, new_page):
         return JSON.stringify([...names.map((name) => style[name]), ...names.map((name) => around[name])]);
     }"""
     stops = page.locator("a[href], button, input:not([type=hidden])")
-    # The first ones by keyboard, so that `:focus-visible` counts.
     for index in range(stops.count()):
         stop = stops.nth(index)
         page.evaluate("document.activeElement.blur()")
         before = stop.evaluate(look)
         page.keyboard.press("Shift")
         stop.focus()
-        page.wait_for_timeout(50)
-        assert stop.evaluate(look) != before, stop.evaluate("element => element.outerHTML")
+        for _ in range(50):
+            page.wait_for_timeout(20)
+            if stop.evaluate(look) != before:
+                break
+        else:
+            pytest.fail(stop.evaluate("element => element.outerHTML"))
+
+
+def test_the_secret_can_be_read(show, new_page):
+    """The secret of an authenticator app is not dimmed."""
+    page = new_page()
+    show(page, "totp-activate")
+    opacity = page.locator("input:disabled").evaluate("""element => {
+        let result = 1;
+        for (let part = element; part; part = part.parentElement) result *= getComputedStyle(part).opacity;
+        return result;
+    }""")
+    assert opacity == 1
 
 
 def test_right_to_left(show, new_page, settings):

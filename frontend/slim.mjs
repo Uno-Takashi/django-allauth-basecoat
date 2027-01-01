@@ -1,6 +1,6 @@
 // Makes the stylesheet of a library fit for this package:
 //  - Rules for classes and elements that no template has are dropped.
-//  - Its dark rules follow `data-scheme` on <html> or, without it, the system. So no script has to choose.
+//  - Its dark rules follow `data-scheme` on <html> or, without it, the system.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { Features, transform } from 'lightningcss';
@@ -8,7 +8,6 @@ import postcss from 'postcss';
 import parser from 'postcss-selector-parser';
 
 const DARK = '[data-scheme="dark"]';
-// The same weight as the one above
 const SYSTEM = ':where(html):not([data-scheme])';
 
 // Elements that a form, a text or a project can bring, besides those in the templates
@@ -51,21 +50,22 @@ function canMatch(selector, vocabulary) {
   return true;
 }
 
-function dropUnused(root, vocabulary) {
+// `skip`: rules of the library that a kit does not want
+function dropUnused(root, vocabulary, skip) {
   root.walkRules((rule) => {
     if (rule.parent.type === 'atrule' && rule.parent.name.endsWith('keyframes')) return;
     const list = parser().astSync(rule.selector);
-    for (const selector of [...list.nodes]) if (!canMatch(selector, vocabulary)) selector.remove();
+    for (const selector of [...list.nodes]) if (skip?.test(String(selector)) || !canMatch(selector, vocabulary)) selector.remove();
     if (list.nodes.length) rule.selector = list.toString().trim();
     else rule.remove();
   });
 }
 
-// Variables, properties, fonts and animations that only dropped rules used
-function dropUnread(root) {
+// Variables, properties, fonts and animations that only dropped rules used. `own`: the rules of the theme
+function dropUnread(root, own) {
   for (let found = true; found; ) {
     found = false;
-    const names = new Set();
+    const names = new Set(own.match(/--[\w-]+/g));
     root.walkDecls(({ value }) => (value.match(/--[\w-]+/g) ?? []).forEach((name) => names.add(name)));
     root.walkDecls(/^--/, (node) => {
       if (!names.has(node.prop)) found = Boolean(node.remove());
@@ -90,7 +90,6 @@ function dropUnread(root) {
 // `.dark .card` becomes `[data-scheme="dark"] .card`, and once more for a dark system.
 function followScheme(root, { dark = [], light = [] }) {
   root.walkAtRules('media', (media) => {
-    // Libraries that ask the system themselves do it on the root element, which also counts when a scheme is chosen.
     if (/^\(prefers-color-scheme:\s*light\)$/.test(media.params)) media.remove();
     if (/^\(prefers-color-scheme:\s*dark\)$/.test(media.params)) media.remove();
   });
@@ -110,16 +109,15 @@ function followScheme(root, { dark = [], light = [] }) {
   });
 }
 
-export function slim(css, vocabulary) {
-  const { source, dark, light } = css;
-  // Without nesting, so that each selector can be judged alone.
+export function slim(css, vocabulary, own) {
+  const { source, dark, light, skip } = css;
   const flat = transform({ filename: 'library.css', code: Buffer.from(source), include: Features.Nesting, errorRecovery: true });
   const root = postcss.parse(flat.code.toString());
   root.walkComments((node) => node.remove());
   root.walkAtRules(/^(font-face|charset|import)$/, (node) => node.remove());
   followScheme(root, { dark, light });
-  dropUnused(root, vocabulary);
-  dropUnread(root);
+  dropUnused(root, vocabulary, skip);
+  dropUnread(root, own);
   return root.toString();
 }
 
