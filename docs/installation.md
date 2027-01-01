@@ -2,9 +2,9 @@
 
 | | Versions |
 |---|---|
-| Python | 3.11 to 3.15, PyPy 3.11 |
+| Python | 3.10 to 3.15, PyPy 3.11 |
 | Django | 5.2, 6.0, 6.1 |
-| django-allauth | 65.22 or later |
+| django-allauth | 65.8.1 or later, tested with 65.8, 65.11, 65.14, 65.17, 65.20 and the newest |
 
 1. `pip install django-allauth-basecoat`
 2. Put `"allauth_basecoat"` before `"allauth"` in `INSTALLED_APPS`. Django takes a template from the first app that has it.

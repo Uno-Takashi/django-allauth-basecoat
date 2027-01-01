@@ -3,11 +3,11 @@
 import hashlib
 
 from allauth.account.models import EmailAddress
-from allauth.idp.oidc.models import Client
 from allauth.mfa.models import Authenticator
 from allauth.mfa.recovery_codes.internal.auth import RecoveryCodes
 from allauth.mfa.totp.internal.auth import TOTP
 from allauth.socialaccount.models import SocialAccount
+from django.apps import apps
 from django.contrib.auth.models import User
 from fido2.cose import ES256
 from fido2.utils import websafe_encode
@@ -42,13 +42,16 @@ def fill() -> None:
     for name, is_passkey in (("Laptop", True), ("Blue key", False), ("Old key", None)):
         add_key(mfa, name, is_passkey)
 
-    add_client("reading-list", "Reading list", Client.Type.CONFIDENTIAL, Client.GrantType.AUTHORIZATION_CODE)
-    add_client("television", "Television", Client.Type.PUBLIC, Client.GrantType.DEVICE_CODE)
+    if apps.is_installed("allauth.idp.oidc"):
+        add_client("reading-list", "Reading list", "confidential", "authorization_code")
+        add_client("television", "Television", "public", "urn:ietf:params:oauth:grant-type:device_code")
 
 
 def add_client(identifier: str, name: str, client_type: str, grant: str) -> None:
     """An application that lets people sign in with their account here."""
-    client = Client(id=identifier, name=name, type=client_type, skip_consent=False)
+    client = apps.get_model("allauth_idp_oidc", "Client")(
+        id=identifier, name=name, type=client_type, skip_consent=False
+    )
     client.set_secret("example")
     client.set_scopes(["openid", "profile", "email"])
     client.set_default_scopes(["openid"])
@@ -59,7 +62,7 @@ def add_client(identifier: str, name: str, client_type: str, grant: str) -> None
 
 
 def add_key(user: User, name: str, is_passkey: bool | None) -> None:
-    """An entry in the list that no browser can sign in with: nobody has the other half of the key."""
+    """A security key for the list, without its private key."""
     identifier = name.encode()
     public_key = ES256({1: 2, 3: -7, -1: 1, -2: bytes(32), -3: bytes(32)})
     data = AuthenticatorData.create(

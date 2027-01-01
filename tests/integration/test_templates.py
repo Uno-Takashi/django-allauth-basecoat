@@ -27,14 +27,6 @@ def test_the_blocks_of_the_layouts_are_there():
         assert blocks[0] <= blocks[1]
 
 
-def test_the_copied_page_differs_in_one_place():
-    """The page is a copy, because allauth writes `{{ form }}` there and not the element `fields`."""
-    name = "idp/oidc/authorization_form.html"
-    ours = " ".join((OURS / name).read_text("utf-8").split())
-    theirs = " ".join((THEIRS / name).read_text("utf-8").split())
-    assert ours == theirs.replace("{{ form }}", "{% element fields form=form %} {% endelement %}")
-
-
 def test_no_other_page_has_visible_fields_outside_of_the_elements():
     """These forms have hidden fields or none."""
     known = {

@@ -15,6 +15,7 @@ uv run pytest --ignore=tests/e2e                 # without a browser
 uv run playwright install chromium
 uv run pytest tests/e2e                          # E2E_BROWSER=firefox or webkit for the others
 uv run nox                                       # all versions of Python and Django, and the built package
+uv run nox -s releases                           # older releases of allauth
 ```
 
 | Tests | |
@@ -62,8 +63,9 @@ src/allauth_basecoat/
 
 ## Changes
 
-Specifications are in `specs/`. Every change is a small pull request with an entry under `## Unreleased` in
-`CHANGELOG.md`. A new option needs a test and a line in these documents.
+Specifications are in `specs/`, written with [Spec Kit](https://github.com/github/spec-kit). Every change is a small pull
+request with its reasons in the description and an entry under `## Unreleased` in `CHANGELOG.md`. A new option needs a
+test and a line in these documents.
 
 ## A release
 

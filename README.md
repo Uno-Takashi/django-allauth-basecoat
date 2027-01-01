@@ -19,7 +19,7 @@ addresses, two-factor authentication, social accounts, sessions and the consent 
 
 ## Installation
 
-Python 3.11 or later, Django 5.2 or later, django-allauth 65.22 or later.
+Python 3.10 or later, Django 5.2 or later, django-allauth 65.8.1 or later.
 
 ```bash
 pip install django-allauth-basecoat

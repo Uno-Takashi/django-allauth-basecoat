@@ -1,14 +1,16 @@
 """Every page of allauth, and what has to happen before it is shown. For the tests, the pictures and the preview."""
 
 from collections.abc import Callable
+from time import time
 from typing import Any, NamedTuple
+from urllib.parse import urlencode
 
 from allauth.account.forms import default_token_generator
 from allauth.account.models import EmailAddress, EmailConfirmationHMAC
 from allauth.account.utils import user_pk_to_url_str
-from allauth.idp.oidc.internal.oauthlib import device_codes
 from allauth.mfa.models import Authenticator
-from allauth.mfa.totp.internal.auth import format_hotp_value, hotp_value, yield_hotp_counters_from_time
+from allauth.mfa.totp.internal.auth import format_hotp_value, hotp_value
+from demo import VERSION
 from demo.data import PASSWORD, TOTP_SECRET
 from django.contrib.auth.models import User
 from django.test import Client, override_settings
@@ -35,11 +37,11 @@ def show(client: Client, address: str, data: dict[str, Any] | None = None, *args
 
 
 def totp_code() -> str:
-    return format_hotp_value(hotp_value(TOTP_SECRET, next(yield_hotp_counters_from_time())))
+    return format_hotp_value(hotp_value(TOTP_SECRET, int(time()) // 30))
 
 
 def sign_in(client: Client, name: str, *, confirmed: bool = True) -> User:
-    """`confirmed`: the password was asked for again, as allauth wants it before changes."""
+    """`confirmed`: with the password typed a second time."""
     user = User.objects.get(username=name)
     client.post(reverse("account_login"), {"login": user.email, "password": PASSWORD})
     if Authenticator.objects.filter(user=user, type=Authenticator.Type.TOTP).exists():
@@ -47,26 +49,35 @@ def sign_in(client: Client, name: str, *, confirmed: bool = True) -> User:
         client.post(reverse("mfa_trust"), {"action": "none"})
     if confirmed:
         client.post(reverse("account_reauthenticate"), {"password": PASSWORD})
-    # The message "Successfully signed in" goes away with the first page.
-    client.get(reverse("mfa_index"))
+    if client.get(reverse("mfa_index")).status_code != 200:
+        raise AssertionError(f"{name} is not signed in")
     return user
 
 
 STATES: dict[str, Callable[[Client], Page]] = {}
 
 
-def state(function: Callable[[Client], Page]) -> Callable[[Client], Page]:
-    STATES[function.__name__.replace("_", "-")] = function
-    return function
+def state(
+    name: str, since: tuple[int, int] = (65, 8)
+) -> Callable[[Callable[[Client], Page]], Callable[[Client], Page]]:
+    """`since`: the release of allauth that brought the page."""
+
+    def add(function: Callable[[Client], Page]) -> Callable[[Client], Page]:
+        if since <= VERSION:
+            STATES[name] = function
+        return function
+
+    return add
 
 
-def simple(name: str, address: str, data: dict[str, Any] | None = None, user: str = "") -> None:
+def simple(
+    name: str, address: str, data: dict[str, Any] | None = None, user: str = "", **since: tuple[int, int]
+) -> None:
+    @state(name, **since)
     def function(client: Client) -> Page:
         if user:
             sign_in(client, user)
         return show(client, address, data)
-
-    STATES[name] = function
 
 
 # For visitors
@@ -87,32 +98,32 @@ simple("social-cancelled", "socialaccount_login_cancelled")
 simple("social-error", "socialaccount_login_error")
 
 
-@state
+@state("verify-email")
 def verify_email(client: Client) -> Page:
     data = {"email": "grace@example.com", "password1": PASSWORD, "password2": PASSWORD}
     return show(client, "account_signup", data)
 
 
-@state
+@state("verify-email-error")
 def verify_email_error(client: Client) -> Page:
     verify_email(client)
     return show(client, "account_email_verification_sent", {"code": "XXX-XXX"})
 
 
-@state
+@state("confirm-email")
 def confirm_email(client: Client) -> Page:
     address = EmailAddress.objects.get(email__startswith="ada.lovelace")
     with override_settings(ACCOUNT_EMAIL_VERIFICATION_BY_CODE_ENABLED=False):
         return show(client, "account_confirm_email", None, EmailConfirmationHMAC(address).key)
 
 
-@state
+@state("confirm-email-expired")
 def confirm_email_expired(client: Client) -> Page:
     with override_settings(ACCOUNT_EMAIL_VERIFICATION_BY_CODE_ENABLED=False):
         return show(client, "account_confirm_email", None, "wrong")
 
 
-@state
+@state("password-reset-key")
 def password_reset_key(client: Client) -> Page:
     user = User.objects.get(username="ada")
     key = default_token_generator.make_token(user)
@@ -120,30 +131,29 @@ def password_reset_key(client: Client) -> Page:
         return show(client, "account_reset_password_from_key", None, user_pk_to_url_str(user), key)
 
 
-@state
+@state("password-reset-key-wrong")
 def password_reset_key_wrong(client: Client) -> Page:
     return show(client, "account_reset_password_from_key", None, "1", "wrong-key")
 
 
-@state
+@state("password-reset-new")
 def password_reset_new(client: Client) -> Page:
     show(client, "account_reset_password", {"email": "ada@example.com"})
     return show(client, "account_confirm_password_reset_code", {"code": "ABC-DEF"})
 
 
-@state
+@state("social-signup")
 def social_signup(client: Client) -> Page:
     form = client.post("/accounts/dummy/login/")["Location"]
-    # Without an address, the page asks for one.
     return show(client, form, {"id": "7", "action": "login"})
 
 
-@state
+@state("mfa-authenticate")
 def mfa_authenticate(client: Client) -> Page:
     return show(client, "account_login", {"login": "mfa@example.com", "password": PASSWORD})
 
 
-@state
+@state("mfa-trust")
 def mfa_trust(client: Client) -> Page:
     mfa_authenticate(client)
     return show(client, "mfa_authenticate", {"code": totp_code()})
@@ -165,10 +175,10 @@ simple("key-add", "mfa_add_webauthn", user="ben")
 simple("recovery-codes", "mfa_view_recovery_codes", user="mfa")
 simple("recovery-codes-generate", "mfa_generate_recovery_codes", user="mfa")
 simple("logout", "account_logout", user="ada")
-simple("consent", AUTHORIZE, user="ada")
+simple("consent", AUTHORIZE, user="ada", since=(65, 10))
 
 
-@state
+@state("email-warning")
 def email_warning(client: Client) -> Page:
     user = sign_in(client, "ben")
     EmailAddress.objects.filter(user=user).delete()
@@ -176,7 +186,7 @@ def email_warning(client: Client) -> Page:
     return show(client, "account_email")
 
 
-@state
+@state("password-set")
 def password_set(client: Client) -> Page:
     user = sign_in(client, "ben")
     user.set_unusable_password()
@@ -185,33 +195,33 @@ def password_set(client: Client) -> Page:
     return show(client, "account_set_password")
 
 
-@state
+@state("key-edit")
 def key_edit(client: Client) -> Page:
     user = sign_in(client, "mfa")
     key = Authenticator.objects.filter(user=user, type=Authenticator.Type.WEBAUTHN).first()
     return show(client, "mfa_edit_webauthn", None, key.pk)
 
 
-@state
+@state("key-remove")
 def key_remove(client: Client) -> Page:
     user = sign_in(client, "mfa")
     key = Authenticator.objects.filter(user=user, type=Authenticator.Type.WEBAUTHN).first()
     return show(client, "mfa_remove_webauthn", None, key.pk)
 
 
-@state
+@state("reauthenticate")
 def reauthenticate(client: Client) -> Page:
     sign_in(client, "ben", confirmed=False)
-    return show(client, "mfa_activate_totp")
+    return show(client, "account_reauthenticate")
 
 
-@state
+@state("mfa-reauthenticate")
 def mfa_reauthenticate(client: Client) -> Page:
     sign_in(client, "mfa", confirmed=False)
     return show(client, "mfa_reauthenticate")
 
 
-@state
+@state("sessions")
 def sessions(client: Client) -> Page:
     other = Client(headers={"user-agent": "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/143.0 Mobile"})
     sign_in(other, "ada")
@@ -219,22 +229,22 @@ def sessions(client: Client) -> Page:
     return show(client, "usersessions_list")
 
 
-@state
+@state("device", since=(65, 10))
 def device(client: Client) -> Page:
     sign_in(client, "ada")
     return show(client, "idp:oidc:device_authorization")
 
 
-@state
+@state("device-confirm", since=(65, 10))
 def device_confirm(client: Client) -> Page:
     sign_in(client, "ada")
-    code = "BCDF-GHJK"
-    data = {"device_code": "example", "user_code": code, "interval": 5, "expires_in": 600}
-    device_codes.create("television", ["openid", "email"], data, resources=[])
+    request = {"client_id": "television", "scope": "openid email"}
+    form = "application/x-www-form-urlencoded"
+    code = client.post(reverse("idp:oidc:device_code"), urlencode(request), content_type=form).json()["user_code"]
     return show(client, f"{reverse('idp:oidc:device_authorization')}?code={code}")
 
 
-@state
+@state("app-logout", since=(65, 13))
 def app_logout(client: Client) -> Page:
     sign_in(client, "ada")
     return show(client, "idp:oidc:logout")
