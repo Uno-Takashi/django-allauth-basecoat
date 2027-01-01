@@ -37,3 +37,6 @@
         justify-content: flex-start;
     }
 }
+.btn[data-variant="destructive"]:hover {
+    color: color-mix(in oklab, var(--destructive) 80%, var(--foreground));
+}
