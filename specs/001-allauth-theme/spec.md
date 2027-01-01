@@ -46,10 +46,17 @@ A developer sets the name, a logo, one colour scheme, a style or own colours.
 1. **Given** an own stylesheet, **When** a page loads, **Then** it wins over the theme.
 2. **Given** a wrong value, **When** `manage.py check` runs, **Then** it names the option and the possible values.
 
+### Edge Cases
+
+- A brand without a logo in Simple Icons is shown with its name.
+- A widget of another package keeps its own markup.
+- A language from right to left mirrors the pages.
+- Forced colours of the system keep the borders of buttons and fields.
+
 ## Requirements
 
-- **FR-001**: The theme overrides the elements and layouts of allauth, not its pages. Exceptions are tested against the
-  original.
+- **FR-001**: The theme overrides the elements and layouts of allauth, not its pages. The one page that writes its
+  form without an element is extended.
 - **FR-002**: No JavaScript, no inline styles and no requests to other servers.
 - **FR-003**: The rules of Basecoat come from its npm package and are not copied by hand.
 - **FR-004**: Texts are those of allauth, so its translations apply. Languages from right to left work.
@@ -61,6 +68,7 @@ A developer sets the name, a logo, one colour scheme, a style or own colours.
 - **SC-002**: Every page has the same controls, texts and scripts as without the theme.
 - **SC-003**: axe finds nothing on any page, light or dark, wide or narrow.
 - **SC-004**: The wheel works in an empty project with hashed static files, without Node.js.
+- **SC-005**: The tests pass on every supported Python and Django, and on allauth from 65.8.1 to the newest release.
 
 ## Out of Scope
 

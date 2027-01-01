@@ -31,3 +31,4 @@
 
 - [x] T011 README, docs/ and pictures
 - [x] T012 Package check, preview and release workflow
+- [x] T013 Older releases of allauth in noxfile.py and CI
