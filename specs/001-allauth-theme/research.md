@@ -8,7 +8,10 @@ Its pages use `{% element %}` and `{% slot %}`, and extend `allauth/layouts/`. A
 an element what it is for. All pages keep to this, except for five with `{{ form }}`. Four of them have hidden fields
 only. The fifth, `idp/oidc/authorization_form.html`, shows its fields without a style.
 
-**Decision**: override all elements and layouts, and this one page.
+**Decision**: override all elements and layouts. The fifth page is extended, and its form is shown with the element `fields`.
+
+**Alternative considered**: a copy of this page with one change. It would be the page of one release: the address of the form
+changed in 65.19, and the template that it extends came with 65.13.
 
 ## R2. Size of the stylesheet
 
