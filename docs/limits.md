@@ -16,6 +16,7 @@ Some colours differ from Basecoat, because text needs a contrast of 4.5 to be re
 - Red in light mode is one step darker, for buttons that remove something and for errors.
 - Red words on a button are a little darker while the mouse is on it, and lighter in dark mode.
 - Grey text on the grey page around the sign-in card is slightly darker.
+- Hints in empty fields are a little darker, and lighter in dark mode.
 
 Tested are the engines of Chrome, Firefox and Safari in their current versions on Linux. The stylesheets use
 `light-dark()`, `oklch()` and `color-mix()`, which browsers have since May 2024.
