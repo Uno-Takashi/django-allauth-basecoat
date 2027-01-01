@@ -1,5 +1,4 @@
-// The id of a provider in allauth -> its name in Simple Icons. Others are shown with their name alone; so are those that
-// do not want their logo in such a collection, such as LinkedIn and Microsoft.
+// The id of a provider in allauth -> its name in Simple Icons
 export const ICONS = {
   apple: 'apple',
   atlassian: 'atlassian',
