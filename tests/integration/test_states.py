@@ -13,6 +13,8 @@ from states import STATES
 # allauth has one menu for everything. The theme shows it on the pages for the account only, see test_layouts.py.
 FRAME = {"Messages", "Menu", "Change Email", "Change Password", "Account Connections", "Two-Factor Authentication"}
 FRAME |= {"Sessions", "Sign In", "Sign Up", "Sign Out"}
+# The time and the signature in an address
+SIGNATURE = re.compile(r":\w{6}:[\w-]{43}(?=/)")
 
 
 class Reader(HTMLParser):
@@ -38,6 +40,7 @@ class Reader(HTMLParser):
             if tag == "form":
                 # allauth loses the name of the form that its script looks for.
                 attrs.pop("id", None)
+                attrs["action"] = SIGNATURE.sub("", attrs.get("action") or "")
             names = ("id", "name", "type", "form", "action", "method", "autocomplete", "placeholder")
             flags = tuple(flag in attrs for flag in ("checked", "required", "disabled", "readonly"))
             self.controls.append((tag, value, *(attrs.get(name) for name in names), *flags))
