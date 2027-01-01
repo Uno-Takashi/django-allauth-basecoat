@@ -1,6 +1,5 @@
 /* The names of the frame (layout.css) for the colours of Basecoat, and what its components do not cover. */
 :root {
-    /* Red text on the tint of its button needs a contrast of 4.5. */
     --destructive: light-dark(oklch(0.505 0.213 27.518), oklch(0.704 0.191 22.216));
     --aa-page: var(--background);
     --aa-text: var(--foreground);

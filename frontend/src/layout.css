@@ -1,7 +1,4 @@
-/*
- * The frame around the pages of allauth: where things stand, not what they look like. The looks come from Basecoat;
- * theme.css gives its colours the names that are used here.
- */
+/* The frame around the pages of allauth. The colours have their names in theme.css. */
 *,
 ::before,
 ::after {
@@ -236,6 +233,11 @@ body:not(.aa-entrance, .aa-manage) .aa-main {
     padding: 0;
     list-style: none;
 }
+.aa-content input:disabled {
+    color: var(--aa-muted);
+    opacity: 1;
+    -webkit-text-fill-color: currentcolor;
+}
 .aa-choices {
     display: flex;
     flex-direction: column;
@@ -278,7 +280,6 @@ body:not(.aa-entrance, .aa-manage) .aa-main {
     font-weight: 400;
     overflow-wrap: anywhere;
 }
-/* The code that a phone reads needs a light ground. */
 .aa-qr {
     display: block;
     align-self: center;
