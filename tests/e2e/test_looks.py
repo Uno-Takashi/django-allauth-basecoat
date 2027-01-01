@@ -40,6 +40,14 @@ def test_the_focus_can_be_seen(show, new_page):
             pytest.fail(stop.evaluate("element => element.outerHTML"))
 
 
+@pytest.mark.parametrize("scheme", ["light", "dark"])
+@pytest.mark.parametrize("name", ["login", "email", "mfa", "keys"])
+def test_links_and_buttons_can_be_read_under_the_mouse(name, scheme, show, new_page, faint_under_the_mouse):
+    page = new_page(color_scheme=scheme)
+    show(page, name)
+    assert faint_under_the_mouse(page) == []
+
+
 def test_the_secret_can_be_read(show, new_page):
     """The secret of an authenticator app is not dimmed."""
     page = new_page()
