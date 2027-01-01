@@ -9,7 +9,7 @@ The pages of allauth do not write HTML themselves. They call *elements*, such as
 |---|---|
 | `allauth/layouts/` | `entrance` for visitors: one card in the middle. `manage` for the account: header, menu and page. `base` for the rest |
 | `allauth/elements/` | Buttons, fields, forms, panels, tables, badges, messages and so on, with the markup of Basecoat |
-| `idp/oidc/authorization_form.html` | The consent page. It is a copy with one change, because allauth writes the fields there without an element |
+| `idp/oidc/authorization_form.html` | The consent page of allauth, whose fields get the element that the other pages use |
 | `allauth_basecoat/` | The parts that several of these share |
 
 A test compares every page with allauth's own look: the same fields, buttons, links and scripts have to be there.

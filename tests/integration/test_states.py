@@ -10,7 +10,6 @@ from django.template import engines
 from django.test import Client
 from states import STATES
 
-# allauth has one menu for everything. The theme shows it on the pages for the account only, see test_layouts.py.
 FRAME = {"Messages", "Menu", "Change Email", "Change Password", "Account Connections", "Two-Factor Authentication"}
 FRAME |= {"Sessions", "Sign In", "Sign Up", "Sign Out"}
 # The time and the signature in an address
@@ -38,7 +37,6 @@ class Reader(HTMLParser):
         elif tag in ("input", "button", "select", "textarea", "form"):
             value = None if attrs.get("name") in ("csrfmiddlewaretoken", "request") else attrs.get("value")
             if tag == "form":
-                # allauth loses the name of the form that its script looks for.
                 attrs.pop("id", None)
                 attrs["action"] = SIGNATURE.sub("", attrs.get("action") or "")
             names = ("id", "name", "type", "form", "action", "method", "autocomplete", "placeholder")
@@ -46,7 +44,6 @@ class Reader(HTMLParser):
             self.controls.append((tag, value, *(attrs.get(name) for name in names), *flags))
 
     def handle_data(self, data):
-        # allauth writes a colon after labels.
         text = " ".join(data.split()).removesuffix(":")
         if text and self._inside not in ("script", "style"):
             self.texts.add(text)
@@ -58,7 +55,6 @@ def plain(settings):
 
     def switch():
         settings.INSTALLED_APPS = [name for name in settings.INSTALLED_APPS if name != "allauth_basecoat"]
-        # Otherwise templates stay in the cache.
         for engine in engines.all():
             for loader in engine.engine.template_loaders:
                 loader.reset()
@@ -99,6 +95,5 @@ def test_the_frame(name, accounts, visitor):
     assert '<html lang="en">' in html
     assert len(re.findall(r"<main\b", html)) == 1
     assert len(re.findall(r"<h1\b", html)) == 1
-    # Nothing that a strict Content Security Policy forbids. The scripts of allauth are data or files.
     assert not re.search(r"\sstyle=|<style|\son[a-z]+=", html)
     assert not re.search(r"<script(?![^>]*(?:src=|application/json))", html)

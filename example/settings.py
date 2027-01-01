@@ -5,6 +5,7 @@ from pathlib import Path
 from tempfile import gettempdir
 
 import django
+from demo import VERSION
 
 BASE_DIR = Path(__file__).parent
 SECRET_KEY = "example-only"
@@ -39,7 +40,7 @@ INSTALLED_APPS = [
     "allauth.socialaccount.providers.microsoft",
     "allauth.mfa",
     "allauth.usersessions",
-    "allauth.idp.oidc",
+    *(["allauth.idp.oidc"] if VERSION >= (65, 10) else []),
 ]
 MIDDLEWARE = [
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -68,7 +69,6 @@ DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
         "NAME": BASE_DIR / "db.sqlite3",
-        # A file, because the threads of a test server cannot share a database in memory.
         "TEST": {"NAME": Path(gettempdir()) / f"allauth_basecoat-{os.getpid()}.sqlite3"},
     }
 }
@@ -77,7 +77,6 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": f"django.contrib.auth.password_validation.{name}"}
     for name in ("UserAttributeSimilarityValidator", "MinimumLengthValidator", "CommonPasswordValidator")
 ]
-# Mail is written to the terminal.
 CONSOLE = "django.core.mail.backends.console.EmailBackend"
 if django.VERSION >= (6, 1):
     MAILERS = {"default": {"BACKEND": CONSOLE}}
@@ -93,11 +92,12 @@ ACCOUNT_EMAIL_VERIFICATION_BY_CODE_ENABLED = True
 ACCOUNT_LOGIN_BY_CODE_ENABLED = True
 ACCOUNT_PASSWORD_RESET_BY_CODE_ENABLED = True
 ACCOUNT_ADAPTER = "demo.adapter.DemoAdapter"
+IDP_OIDC_ADAPTER = "demo.idp.DemoOIDCAdapter"
 MFA_SUPPORTED_TYPES = ["totp", "webauthn", "recovery_codes"]
 MFA_PASSKEY_LOGIN_ENABLED = True
 MFA_PASSKEY_SIGNUP_ENABLED = True
 MFA_TRUST_ENABLED = True
-# A browser makes a key for `localhost` without TLS.
+MFA_TOTP_TOLERANCE = 1
 MFA_WEBAUTHN_ALLOW_INSECURE_ORIGIN = True
 USERSESSIONS_TRACK_ACTIVITY = True
 SOCIALACCOUNT_PROVIDERS = {

@@ -8,7 +8,6 @@ from states import STATES, sign_in
 
 
 def render(source: str, **context) -> str:
-    # The elements of allauth ask for the name of the template.
     engine = engines["django"].engine
     template = Template(source, Origin("test.html", "test.html"), engine=engine)
     values = RequestContext(RequestFactory().get("/"))

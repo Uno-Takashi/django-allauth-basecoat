@@ -16,7 +16,6 @@ def test_state(name, scheme, window, show, new_page):
 
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "The page is wider than the window"
     results = axe.run(page, options={"resultTypes": ["violations"]})
-    # The headings of allauth jump from h1 to h2 in panels and back; the texts of its tables are its own.
     ignored = {"empty-table-header"}
     found = [
         f"{violation['id']}: {node['target']} {node['failureSummary']}"

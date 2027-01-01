@@ -8,10 +8,11 @@ from pathlib import Path
 import nox
 
 nox.options.default_venv_backend = "uv"
-nox.options.sessions = ["lint", "tests", "lowest", "package"]
+nox.options.sessions = ["lint", "tests", "releases", "lowest", "package"]
 
 # Every combination that the Django release itself supports.
 MATRIX = [
+    ("5.2", "3.10"),
     ("5.2", "3.11"),
     ("5.2", "3.12"),
     ("5.2", "3.13"),
@@ -27,11 +28,21 @@ MATRIX = [
 ]
 
 
-def install(session: nox.Session, *groups: str, django: str = "") -> None:
-    """The built package, and the groups of `pyproject.toml`."""
+# The oldest supported release of django-allauth and later ones, each with a Django and a Python
+RELEASES = [
+    ("65.8", "5.2", "3.10"),
+    ("65.11", "5.2", "3.13"),
+    ("65.14", "6.0", "3.12"),
+    ("65.17", "6.0", "3.14"),
+    ("65.20", "6.1", "3.13"),
+]
+
+
+def install(session: nox.Session, *groups: str, django: str, release: str = "") -> None:
+    """The built package, and the groups of `pyproject.toml`. Without `release`: the newest django-allauth."""
     project = nox.project.load_toml("pyproject.toml")
-    session.install(*([f"django~={django}.0"] if django else []), *nox.project.dependency_groups(project, *groups))
-    # Always build it again: uv does not notice changes in the sources.
+    pins = [f"django~={django}.0", *([f"django-allauth~={release}.0"] if release else [])]
+    session.install(*pins, *nox.project.dependency_groups(project, *groups))
     session.install("--reinstall-package", project["project"]["name"], ".")
 
 
@@ -42,7 +53,6 @@ def install(session: nox.Session, *groups: str, django: str = "") -> None:
 )
 def tests(session: nox.Session, django: str) -> None:
     install(session, "test", django=django)
-    # Django itself does not start on PyPy while coverage is measured.
     cov = [] if "pypy" in str(session.python) else ["--cov", "--cov-report="]
     session.run(
         *("pytest", "tests", "--ignore=tests/e2e", *cov, *session.posargs),
@@ -50,7 +60,15 @@ def tests(session: nox.Session, django: str) -> None:
     )
 
 
-@nox.session(python="3.11")
+@nox.session
+@nox.parametrize(("release", "django", "python"), [nox.param(*pair, id=pair[0]) for pair in RELEASES])
+def releases(session: nox.Session, release: str, django: str) -> None:
+    """Older releases of django-allauth."""
+    install(session, "test", django=django, release=release)
+    session.run("pytest", "tests", "--ignore=tests/e2e", *session.posargs)
+
+
+@nox.session(python="3.10")
 def lowest(session: nox.Session) -> None:
     """The oldest versions that `pyproject.toml` allows."""
     project = nox.project.load_toml("pyproject.toml")
@@ -74,14 +92,15 @@ def coverage(session: nox.Session) -> None:
 
 @nox.session(python="3.14")
 @nox.parametrize(
-    ("django", "browser"),
-    [("5.2", "chromium"), ("6.1", "chromium"), ("6.1", "firefox"), ("6.1", "webkit")],
+    ("versions", "browser"),
+    [("oldest", "chromium"), ("newest", "chromium"), ("newest", "firefox"), ("newest", "webkit")],
 )
-def e2e(session: nox.Session, django: str, browser: str) -> None:
-    """The engines of Chrome, Firefox and Safari."""
-    install(session, "test", "e2e", django=django)
+def e2e(session: nox.Session, versions: str, browser: str) -> None:
+    """The engines of Chrome, Firefox and Safari. `versions`: of Django and django-allauth."""
+    oldest, newest = (RELEASES[0][1], RELEASES[0][0]), (MATRIX[-2][0], "")
+    django, release = oldest if versions == "oldest" else newest
+    install(session, "test", "e2e", django=django, release=release)
     session.run("playwright", "install", *(["--with-deps"] if "CI" in os.environ else []), "--only-shell", browser)
-    # Not more browsers than cores: pages would time out.
     workers = ["-n", "auto", "--maxprocesses", "4", "--dist", "load"]
     session.run("pytest", "tests/e2e", *workers, *session.posargs, env={"E2E_BROWSER": browser})
 

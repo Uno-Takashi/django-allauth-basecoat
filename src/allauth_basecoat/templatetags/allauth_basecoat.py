@@ -5,6 +5,7 @@ from typing import Any, NamedTuple
 from django import forms, template
 from django.contrib.sites.shortcuts import get_current_site
 from django.forms.boundfield import BoundField
+from django.template.loader import render_to_string
 from django.templatetags.static import static
 from django.urls import NoReverseMatch, reverse
 from django.utils.html import format_html
@@ -17,7 +18,7 @@ from ..kit import WIDGETS, stylesheet
 
 register = template.Library()
 
-# The entries of allauth's own menu: the texts are in its translations.
+# The entries of allauth's own menu
 MANAGE = (
     ("account_email", "Change Email"),
     ("account_change_password", "Change Password"),
@@ -66,7 +67,6 @@ def menu(context: template.Context, name: str) -> list[Entry]:
         try:
             url = reverse(view)
         except NoReverseMatch:
-            # The app is not installed.
             continue
         is_current = path == url or (name == "manage" and path.startswith(url))
         entries.append(Entry(url, gettext(label), is_current))
@@ -93,8 +93,29 @@ def kind(field: BoundField) -> str:
 @register.filter
 def styled(field: BoundField) -> SafeString:
     """The widget with the class of Basecoat, beside the classes that the form gave it."""
-    classes = f"{field.field.widget.attrs.get('class', '')} {WIDGETS.get(kind(field), '')}".strip()
+    names = [field.field.widget.attrs.get("class"), WIDGETS.get(kind(field))]
+    if field.errors:
+        names.append(WIDGETS.get("invalid"))
+    classes = " ".join(filter(None, names))
     return field.as_widget(attrs={"class": classes} if classes else None)
+
+
+class FormElement:
+    """A form that is shown with the element `fields` where a page has `{{ form }}`."""
+
+    def __init__(self, form: forms.BaseForm) -> None:
+        self._form = form
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._form, name)
+
+    def __str__(self) -> SafeString:
+        return render_to_string("allauth/elements/fields.html", {"attrs": {"form": self._form}})
+
+
+@register.filter
+def as_element(form: forms.BaseForm) -> FormElement:
+    return FormElement(form)
 
 
 @register.simple_tag
@@ -105,5 +126,5 @@ def provider_icon(provider_id: str | None) -> str:
         return ""
     return format_html(
         '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="{}"/></svg>',
-        mark_safe(path),  # noqa: S308 - from the file that the build makes
+        mark_safe(path),  # noqa: S308
     )
