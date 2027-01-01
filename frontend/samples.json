@@ -1,0 +1,69 @@
+{
+  "stylesheet": "basecoat-css/dist/basecoat-vega.cdn.css",
+  "root": {
+    "light": "",
+    "dark": "class=\"dark\""
+  },
+  "samples": {
+    "primary button": {
+      "html": "<button class=\"btn\" data-sample>POST</button>",
+      "state": "login",
+      "ours": "form button[type=submit]"
+    },
+    "outline button": {
+      "html": "<button class=\"btn\" data-variant=\"outline\" data-sample>Search</button>",
+      "state": "login",
+      "ours": "a.aa-button"
+    },
+    "destructive button": {
+      "html": "<button class=\"btn\" data-variant=\"destructive\" data-sample>Delete</button>",
+      "state": "key-remove",
+      "ours": "form button[type=submit]",
+      "different": {
+        "light": [
+          "color",
+          "backgroundColor"
+        ]
+      }
+    },
+    "input": {
+      "html": "<input class=\"input\" type=\"text\" data-sample>",
+      "state": "login",
+      "ours": "input[name=login]"
+    },
+    "invalid input": {
+      "html": "<div class=\"field\" data-invalid=\"true\"><input class=\"input\" type=\"text\" aria-invalid=\"true\" data-sample></div>",
+      "state": "signup-error",
+      "ours": "input[aria-invalid=true]",
+      "different": {
+        "light": [
+          "color",
+          "borderTopColor"
+        ]
+      }
+    },
+    "checkbox": {
+      "html": "<input class=\"input\" type=\"checkbox\" data-sample>",
+      "state": "login",
+      "ours": "input[name=remember]",
+      "different": {
+        "light": [
+          "fontSize"
+        ],
+        "dark": [
+          "fontSize"
+        ]
+      }
+    },
+    "label": {
+      "html": "<label class=\"label\" data-sample>Title</label>",
+      "state": "login",
+      "ours": "label[for=id_login]"
+    },
+    "table": {
+      "html": "<table class=\"table\"><tbody><tr><td data-sample>1</td></tr></tbody></table>",
+      "state": "sessions",
+      "ours": "td"
+    }
+  }
+}
