@@ -38,7 +38,7 @@ classifiers = [
 
 [project.urls]
 Documentation = "https://github.com/Uno-Takashi/django-allauth-basecoat/tree/main/docs"
-Preview = "https://uno-takashi.github.io/django-allauth-basecoat/"
+Preview = "https://django-allauth-basecoat.u-not.app/"
 Changelog = "https://github.com/Uno-Takashi/django-allauth-basecoat/blob/main/CHANGELOG.md"
 Source = "https://github.com/Uno-Takashi/django-allauth-basecoat"
 Issues = "https://github.com/Uno-Takashi/django-allauth-basecoat/issues"
